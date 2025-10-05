@@ -1,18 +1,35 @@
 from flask import Flask, request, redirect, url_for, render_template_string
 import asyncio
-from PowerCtrl import control_plug, COMMAND_ON, COMMAND_OFF
+import json
+import os
+from PowerCtrl import control_plug, COMMAND_ON, COMMAND_OFF, get_plug_status
 
 app = Flask(__name__)
 
-# プラグの管理用（name, mac）
-plugs = []
+DATA_FILE = "plugs.json"
 
+def load_plugs():
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return []
+
+def save_plugs():
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(plugs, f, ensure_ascii=False, indent=2)
+
+plugs = load_plugs()
+
+# -----------------------
+# HTMLテンプレート（自動更新対応）
+# -----------------------
 TEMPLATE = """
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <title>SwitchBot Plug 管理</title>
+    <meta http-equiv="refresh" content="60"> <!-- 60秒ごとに自動更新 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
@@ -30,6 +47,15 @@ TEMPLATE = """
                     <div class="card-body">
                         <h5 class="card-title">{{ plug.name }}</h5>
                         <h6 class="card-subtitle mb-2 text-muted">{{ plug.mac }}</h6>
+                        <p>状態: 
+                            {% if plug.status == "ON" %}
+                                <span class="badge bg-success">ON</span>
+                            {% elif plug.status == "OFF" %}
+                                <span class="badge bg-secondary">OFF</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ plug.status }}</span>
+                            {% endif %}
+                        </p>
                         <form action="{{ url_for('turn_on', idx=i) }}" method="post" class="d-inline">
                             <button class="btn btn-success btn-sm">ON</button>
                         </form>
@@ -80,6 +106,12 @@ ADD_TEMPLATE = """
 
 @app.route("/")
 def index():
+    for plug in plugs:
+        try:
+            plug["status"] = asyncio.run(get_plug_status(plug["mac"]))
+        except Exception as e:
+            plug["status"] = "ERROR"
+            print(f"状態取得失敗: {plug['mac']} -> {e}")
     return render_template_string(TEMPLATE, plugs=plugs, enumerate=enumerate)
 
 @app.route("/add", methods=["GET", "POST"])
@@ -88,6 +120,7 @@ def add_plug():
         name = request.form["name"]
         mac  = request.form["mac"]
         plugs.append({"name": name, "mac": mac})
+        save_plugs()
         return redirect(url_for("index"))
     return render_template_string(ADD_TEMPLATE)
 
@@ -106,8 +139,8 @@ def turn_off(idx):
 @app.route("/delete/<int:idx>", methods=["POST"])
 def delete_plug(idx):
     plugs.pop(idx)
+    save_plugs()
     return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
-
