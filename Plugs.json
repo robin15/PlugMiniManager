@@ -1,11 +1,11 @@
 [
   {
     "name": "temp1",
-    "mac": "58:8C:81:B9:5F:52",
+    "mac": "xx:xx:xx:xx:xx:xx",
     "status": "OFF"
   },
   {
     "name": "temp2",
-    "mac": "58:8C:81:B9:5F:52"
+    "mac": "xx:xx:xx:xx:xx:xx"
   }
 ]
