@@ -22,7 +22,6 @@ plugs = load_plugs()
 
 @app.route("/")
 def index():
-    # 状態はここでは取得せずに、空で渡す
     return render_template("index.html", plugs=plugs, enumerate=enumerate)
 
 @app.route("/api/statuses")
@@ -49,6 +48,17 @@ def add_plug():
         save_plugs()
         return redirect(url_for("index"))
     return render_template("add.html")
+
+@app.route("/edit/<int:idx>", methods=["GET", "POST"])
+def edit_plug(idx):
+    if idx < 0 or idx >= len(plugs):
+        return "Not Found", 404
+    if request.method == "POST":
+        plugs[idx]["name"] = request.form["name"]
+        plugs[idx]["mac"]  = request.form["mac"]
+        save_plugs()
+        return redirect(url_for("index"))
+    return render_template("edit.html", plug=plugs[idx], idx=idx)
 
 @app.route("/on/<int:idx>", methods=["POST"])
 def turn_on(idx):
