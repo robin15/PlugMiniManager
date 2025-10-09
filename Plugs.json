@@ -1,7 +1,11 @@
 [
   {
-    "name": "プラグA",
-    "mac": "58:8C:81:B9:5F:52",
-    "status": "ERROR"
+    "name": "temp1",
+    "mac": "xx:xx:xx:xx:xx:xx",
+    "status": "OFF"
+  },
+  {
+    "name": "temp2",
+    "mac": "xx:xx:xx:xx:xx:xx"
   }
 ]
