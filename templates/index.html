@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>SwitchBot Plug 管理</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h1 class="mb-4">🔌 SwitchBot Plug Mini 管理</h1>
+    <a href="{{ url_for('add_plug') }}" class="btn btn-success mb-3">+ プラグ追加</a>
+
+    {% if not plugs %}
+        <div class="alert alert-info">まだプラグが登録されていません。</div>
+    {% else %}
+        <div class="row" id="plug-list">
+        {% for i, plug in enumerate(plugs) %}
+            <div class="col-md-4">
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ plug.name }}</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">{{ plug.mac }}</h6>
+                        <p>状態: 
+                            <span class="badge bg-secondary" id="status-{{ plug.mac }}">取得中...</span>
+                        </p>
+                        <form action="{{ url_for('turn_on', idx=i) }}" method="post" class="d-inline">
+                            <button class="btn btn-primary btn-sm">ON</button>
+                        </form>
+                        <form action="{{ url_for('turn_off', idx=i) }}" method="post" class="d-inline">
+                            <button class="btn btn-secondary btn-sm">OFF</button>
+                        </form>
+                        <form action="{{ url_for('delete_plug', idx=i) }}" method="post" class="d-inline">
+                            <button class="btn btn-danger btn-sm">削除</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+async function loadStatuses() {
+    try {
+        let res = await fetch("/api/statuses");
+        let data = await res.json();
+        data.forEach(plug => {
+            let el = document.getElementById("status-" + plug.mac);
+            if (!el) return;
+            if (plug.status === "ON") {
+                el.className = "badge bg-primary";
+                el.textContent = "ON";
+            } else if (plug.status === "OFF") {
+                el.className = "badge bg-secondary";
+                el.textContent = "OFF";
+            } else {
+                el.className = "badge bg-dark";
+                el.textContent = plug.status;
+            }
+        });
+    } catch (e) {
+        console.error("状態取得失敗", e);
+    }
+}
+
+// ページロード時に一度取得
+loadStatuses();
+
+// 60秒ごとに自動更新
+setInterval(loadStatuses, 5000);
+</script>
+</body>
+</html>

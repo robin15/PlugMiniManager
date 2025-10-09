@@ -1,11 +1,7 @@
 [
   {
-    "name": "TKプラグ",
+    "name": "プラグA",
     "mac": "58:8C:81:B9:5F:52",
-    "status": "OFF"
-  },
-  {
-    "name": "TOMOAKI KOMIYAMA",
-    "mac": "58:8C:81:B9:5F:52"
+    "status": "ERROR"
   }
 ]
